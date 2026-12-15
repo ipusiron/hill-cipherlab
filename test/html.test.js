@@ -83,3 +83,13 @@ test('復号の例は暗号化の結果と同じ形（パディングの X を�
 test('表記: リポジトリー（長音）', () => {
   assert.ok(!/リポジトリ(?!ー)/.test(html));
 });
+
+test('編集中や別タブへの移動後には前のコピー通知を出さない', () => {
+  const code = read('script.js');
+  assert.match(code, /await navigator\.clipboard\.writeText\(text\);\s*if \(revision !== copyRevision\) return/);
+  assert.match(code, /if \(revision === copyRevision\) showToast\(t\('toast.copyFailed'\)/);
+  for (const name of ['runEncrypt', 'runDecrypt', 'selectTab', 'copyText']) {
+    assert.match(code, new RegExp('const ' + name + ' = .*=> \\{\\s*clearFeedback\\(\\)'));
+  }
+  assert.match(code, /clearTimeout\(flashTimer\)/);
+});
