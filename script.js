@@ -313,6 +313,19 @@
   };
 
   let toastTimeout;
+  let copyRevision = 0;
+  let flashTimer;
+  let restoreButton;
+
+  const clearFeedback = () => {
+    copyRevision++;
+    clearTimeout(flashTimer);
+    if (restoreButton) restoreButton();
+    restoreButton = null;
+    clearTimeout(toastTimeout);
+    toastEl.textContent = '';
+    toastEl.classList.remove('show');
+  };
   const showToast = (message, type = 'info') => {
     if (toastTimeout) clearTimeout(toastTimeout);
     toastEl.textContent = String(message);
@@ -371,6 +384,7 @@
 
   /** 暗号化。fromButton のときは結果を読み上げる */
   const runEncrypt = (fromButton = false) => {
+    clearFeedback();
     updateProcessedPlaintext();
     hideWarning(warningEncryptEl);
     if (!plaintextEl.value.trim()) {
@@ -395,6 +409,7 @@
 
   /** 復号。長さの不足は、入力中は控えめに、ボタンでは警告として出す */
   const runDecrypt = (fromButton = false) => {
+    clearFeedback();
     hideWarning(warningDecryptEl);
     decryptStatusEl.textContent = '';
     if (!ciphertextDecryptEl.value.trim()) {
@@ -469,23 +484,27 @@
   const flash = (btn, doneKey, backKey) => {
     btn.textContent = t(doneKey);
     btn.classList.add('copied');
-    setTimeout(() => {
+    restoreButton = () => {
       btn.textContent = t(backKey);
       btn.classList.remove('copied');
-    }, 2000);
+    };
+    flashTimer = setTimeout(restoreButton, 2000);
   };
 
   const copyText = async (text, btn, doneToastKey) => {
+    clearFeedback();
+    const revision = copyRevision;
     if (!text) {
       showToast(t('toast.nothingToCopy'), 'info');
       return;
     }
     try {
       await navigator.clipboard.writeText(text);
+      if (revision !== copyRevision) return;
       flash(btn, 'btn.copied', 'btn.copy');
       showToast(t(doneToastKey), 'success');
     } catch (err) {
-      showToast(t('toast.copyFailed'), 'info');
+      if (revision === copyRevision) showToast(t('toast.copyFailed'), 'info');
     }
   };
 
@@ -508,6 +527,7 @@
   // タブの切り替え（WAI-ARIA のタブ。選んだタブだけ Tab キーで止まり、左右・Home・End で移る）
   const tabs = [...document.querySelectorAll('.tab')];
   const selectTab = (tab, focus = false) => {
+    clearFeedback();
     for (const x of tabs) {
       const on = x === tab;
       x.classList.toggle('active', on);
